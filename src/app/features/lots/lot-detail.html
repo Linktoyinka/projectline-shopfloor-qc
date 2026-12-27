@@ -1,0 +1,84 @@
+@if (lot(); as lot) {
+  @let it = item()!;
+  <header class="page-head">
+    <div>
+      <a routerLink="/lots" class="back"><mat-icon>arrow_back</mat-icon> All lots</a>
+      <h1 class="mono">{{ lot.BatchNumber }}</h1>
+      <p>{{ it.ItemName }} <span class="mono muted">({{ lot.ItemCode }})</span></p>
+    </div>
+    <div class="actions">
+      <app-status-pill [status]="lot.status" />
+      @if (lot.status === 'pending') {
+        <a mat-flat-button [routerLink]="['/inspect', lot.id]"><mat-icon>fact_check</mat-icon> Inspect</a>
+      }
+      <a mat-stroked-button routerLink="/tags" [queryParams]="{ lots: lot.id }"><mat-icon>print</mat-icon> Reprint tag</a>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Where it came from</h2>
+      <dl class="facts">
+        <div><dt>Quantity</dt><dd>{{ lot.quantity }} {{ it.uom }}</dd></div>
+        <div><dt>Warehouse</dt><dd>{{ lot.WarehouseCode }}</dd></div>
+        <div><dt>Purchase order</dt><dd>{{ lot.poDocNum }}, line {{ lot.poLineNum + 1 }}</dd></div>
+        <div><dt>Vendor</dt><dd>{{ vendor() ?? lot.CardCode }}</dd></div>
+        <div><dt>Received</dt><dd>{{ lot.receivedAt | date: 'MMM d, y, h:mm a' }}</dd></div>
+        <div><dt>Expires</dt><dd>{{ lot.expiryDate ?? 'Does not expire' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>History</h2>
+      <ol class="timeline">
+        @for (e of events(); track $index) {
+          <li [attr.data-kind]="e.kind">
+            <mat-icon aria-hidden="true">{{ icon[e.kind] }}</mat-icon>
+            <div>
+              <div>{{ e.text }}</div>
+              <div class="muted small">{{ e.at | date: 'MMM d, h:mm a' }} · {{ e.by }}</div>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    @if (inspection(); as insp) {
+      <section class="panel">
+        <h2>Inspection by {{ insp.by }}</h2>
+        <table class="answers">
+          <tbody>
+            @for (r of insp.rows; track r.label) {
+              <tr><th scope="row">{{ r.label }}</th><td>{{ r.value }}</td></tr>
+            }
+          </tbody>
+        </table>
+        @if (insp.note) {
+          <p class="muted">Note: {{ insp.note }}</p>
+        }
+      </section>
+    }
+
+    <section class="panel">
+      <h2>SAP Business One</h2>
+      @for (j of jobs(); track j.id) {
+        <div class="job">
+          <span class="mono small">{{ j.endpoint }}</span>
+          <span>{{ j.summary }}</span>
+          <span class="muted small">
+            @switch (j.status) {
+              @case ('synced') { Saved: {{ j.result }} }
+              @case ('failed') { Stopped: {{ j.lastError }} }
+              @default { Waiting to send }
+            }
+          </span>
+        </div>
+      } @empty {
+        <p class="empty">Nothing sent yet.</p>
+      }
+      <a routerLink="/sync" class="more">Open the sync queue</a>
+    </section>
+  </div>
+} @else {
+  <p class="empty">Lot not found. <a routerLink="/lots">Back to all lots</a></p>
+}
