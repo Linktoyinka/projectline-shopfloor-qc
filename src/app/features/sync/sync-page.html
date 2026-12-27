@@ -1,0 +1,59 @@
+<header class="page-head">
+  <div>
+    <h1>SAP Business One sync</h1>
+    <p>
+      Every receipt and status change is a document for SAP Business One's Service Layer. They are sent one at a time, in
+      order, and retried with backoff when the connection drops. Nobody on the floor has to wait for SAP or type anything twice.
+    </p>
+  </div>
+</header>
+
+<section class="panel controls">
+  <div class="counts">
+    <span><strong>{{ counts().waiting }}</strong> waiting</span>
+    <span><strong>{{ counts().failed }}</strong> stopped</span>
+    <span><strong>{{ counts().synced }}</strong> saved</span>
+  </div>
+  <mat-slide-toggle [checked]="client.online()" (change)="client.online.set($event.checked)">
+    SAP connection {{ client.online() ? 'up' : 'down' }}
+  </mat-slide-toggle>
+  <button mat-flat-button type="button" [disabled]="!failed()" (click)="queue.retryAll()"><mat-icon>replay</mat-icon> Retry stopped</button>
+</section>
+
+<p class="tip muted">
+  Try it: switch the connection off, receive a delivery, and watch the job retry and wait here. Switch it back on and the
+  queue sends everything in order.
+</p>
+
+<ol class="jobs">
+  @for (j of jobs(); track j.id) {
+    <li class="job" [attr.data-status]="j.status">
+      <mat-icon class="state" [class.spin]="j.status === 'sending'" aria-hidden="true">{{ status[j.status].icon }}</mat-icon>
+      <div class="body">
+        <div class="line1">
+          <strong>{{ j.summary }}</strong>
+          <span class="badge">{{ status[j.status].label }}</span>
+        </div>
+        <div class="mono small">{{ j.endpoint }}</div>
+        <div class="muted small">
+          {{ j.createdAt | date: 'MMM d, h:mm:ss a' }} · {{ j.attempts }} attempt{{ j.attempts === 1 ? '' : 's' }}
+          @if (j.result) { · {{ j.result }} }
+        </div>
+        @if (j.lastError && j.status !== 'synced') {
+          <div class="error small">{{ j.lastError }}</div>
+        }
+        <details>
+          <summary>Request body</summary>
+          <pre class="mono">{{ j.payload | json }}</pre>
+        </details>
+      </div>
+      @if (j.status === 'failed') {
+        <button mat-stroked-button type="button" (click)="queue.retry(j.id)">Retry</button>
+      }
+    </li>
+  }
+</ol>
+
+<div class="reset">
+  <button mat-button type="button" (click)="resetDemo()"><mat-icon>restart_alt</mat-icon> Reset demo data</button>
+</div>
