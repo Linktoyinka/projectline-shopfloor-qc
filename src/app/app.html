@@ -14,6 +14,7 @@
     class="online"
     [checked]="client.online()"
     (change)="client.online.set($event.checked)"
+    aria-label="SAP connection"
     matTooltip="Switch off to see how the app keeps working when SAP Business One can't be reached"
   >
     <span class="online-label">SAP connection</span>

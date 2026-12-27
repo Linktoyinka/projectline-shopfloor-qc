@@ -192,7 +192,11 @@ export class AppStore {
   private load(): AppState {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as AppState;
+      if (raw) {
+        const state = JSON.parse(raw) as AppState;
+        // A job that was being sent when the page closed never got its answer: send it again.
+        return { ...state, jobs: state.jobs.map((j) => (j.status === 'sending' ? { ...j, status: 'queued' } : j)) };
+      }
     } catch {
       /* fall through to the seed */
     }
