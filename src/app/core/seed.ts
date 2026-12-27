@@ -30,9 +30,8 @@ export function seedState(now: Date): AppState {
   const jobs: SyncJob[] = [];
   let docNum = 30087;
   SEED.forEach((s, i) => {
-    const at = new Date(now);
-    at.setDate(at.getDate() - s.daysAgo);
-    at.setHours(8 + i, 15, 0, 0);
+    // Spread receipts back from now so nothing is dated in the future.
+    const at = new Date(now.getTime() - s.daysAgo * 86_400_000 - (SEED.length - i) * 50 * 60_000);
     const item = itemByCode(s.item);
     const batch = makeLotNumber(at, s.item, 1);
     const inspected = new Date(at.getTime() + 45 * 60_000).toISOString();
