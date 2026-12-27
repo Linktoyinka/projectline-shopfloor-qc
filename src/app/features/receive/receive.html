@@ -1,0 +1,108 @@
+<header class="page-head">
+  <div>
+    <h1>Receive a delivery</h1>
+    <p>Find the purchase order, count what arrived and give each line a lot number. The goods receipt goes to SAP Business One as one document.</p>
+  </div>
+</header>
+
+@if (!selected()) {
+  <section class="panel">
+    <mat-form-field appearance="outline" class="search">
+      <mat-label>PO number, vendor or item</mat-label>
+      <mat-icon matPrefix>qr_code_scanner</mat-icon>
+      <input matInput [formControl]="search" (keydown.enter)="scan()" autocomplete="off" />
+      <mat-hint>Scan the PO barcode or type, then press Enter</mat-hint>
+    </mat-form-field>
+
+    <ul class="orders" aria-label="Open purchase orders">
+      @for (po of results(); track po.DocEntry) {
+        <li>
+          <button type="button" class="row-link order" (click)="choose(po)">
+            <mat-icon aria-hidden="true">receipt_long</mat-icon>
+            <span class="grow">
+              <span class="title">PO {{ po.DocNum }} · {{ po.CardName }}</span><br />
+              <span class="sub">{{ po.DocumentLines.length }} lines · due {{ po.DocDueDate | date: 'MMM d' }}</span>
+            </span>
+            <mat-icon aria-hidden="true">chevron_right</mat-icon>
+          </button>
+        </li>
+      } @empty {
+        <li class="empty">No open purchase order matches "{{ search.value }}".</li>
+      }
+    </ul>
+  </section>
+} @else {
+  @let po = selected()!;
+  <section class="panel">
+    <div class="po-head">
+      <div>
+        <h2>PO {{ po.DocNum }} · {{ po.CardName }}</h2>
+        <p class="muted">Vendor {{ po.CardCode }} · due {{ po.DocDueDate | date: 'mediumDate' }}</p>
+      </div>
+      <div class="po-actions">
+        <button mat-stroked-button type="button" (click)="fillAll()"><mat-icon>done_all</mat-icon> Everything arrived</button>
+        <button mat-button type="button" (click)="clear()">Change order</button>
+      </div>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="lines">
+        @for (group of lines.controls; track group; let i = $index) {
+          @let line = po.DocumentLines[i];
+          @let it = item(line.ItemCode);
+          <fieldset class="line" [formGroup]="group" [class.done]="open(line.LineNum) === 0">
+            <legend>
+              <span class="title">{{ it.ItemName }}</span>
+              <span class="sub mono">{{ line.ItemCode }} → {{ line.WarehouseCode }}</span>
+            </legend>
+            <p class="open">
+              <strong>{{ open(line.LineNum) }}</strong> of {{ line.Quantity }} {{ it.uom }} still open
+            </p>
+            @if (open(line.LineNum) > 0) {
+              <div class="fields">
+                <mat-form-field appearance="outline">
+                  <mat-label>Received ({{ it.uom }})</mat-label>
+                  <input matInput type="number" inputmode="numeric" min="0" [max]="open(line.LineNum)" formControlName="quantity" />
+                  <button mat-button matSuffix type="button" (click)="fillOpen(i)">All</button>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Lot number</mat-label>
+                  <input matInput class="mono" formControlName="batchNumber" autocomplete="off" />
+                  <mat-hint>Suggested; type the vendor's lot if it has one</mat-hint>
+                </mat-form-field>
+                @if (it.shelfLifeDays) {
+                  <mat-form-field appearance="outline">
+                    <mat-label>Expiry date</mat-label>
+                    <input matInput type="date" formControlName="expiryDate" />
+                    <mat-hint>{{ it.shelfLifeDays }} days shelf life</mat-hint>
+                  </mat-form-field>
+                }
+              </div>
+            } @else {
+              <p class="muted">Fully received.</p>
+            }
+          </fieldset>
+        }
+      </div>
+
+      @if (submitted() && errors().length) {
+        <div class="errors" role="alert">
+          <mat-icon>error</mat-icon>
+          <ul>
+            @for (e of errors(); track e) {
+              <li>{{ e }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="submit-bar">
+        <span class="muted">{{ totals().lines }} line{{ totals().lines === 1 ? '' : 's' }}, {{ totals().units }} units</span>
+        <button mat-flat-button type="submit" [disabled]="totals().lines === 0">
+          <mat-icon>inventory</mat-icon> Receive and print tags
+        </button>
+      </div>
+    </form>
+  </section>
+  <p class="muted hint">New lots stay locked in SAP until they pass inspection. <a routerLink="/inspect">See the inspection queue</a>.</p>
+}

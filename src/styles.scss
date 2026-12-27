@@ -85,3 +85,8 @@ h1, h2, h3 { margin: 0; }
   main { padding: 0 !important; }
 }
 
+
+/* Keep snack bars clear of the bottom navigation on phones. */
+@media (max-width: 760px) {
+  .mat-mdc-snack-bar-container { margin-bottom: 84px !important; }
+}
