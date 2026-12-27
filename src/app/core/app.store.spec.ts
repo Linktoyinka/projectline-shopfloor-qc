@@ -76,6 +76,16 @@ describe('AppStore', () => {
     expect(TestBed.inject(AppStore).lots().some((l) => l.BatchNumber === 'L-KEEP')).toBe(true);
   });
 
+  it('puts a job that was mid-send when the page closed back in the queue', () => {
+    store.receive(po, [{ LineNum: 0, quantity: 3, batchNumber: 'L-MID' }]);
+    const id = store.snapshot.jobs.at(-1)!.id;
+    store.updateJob(id, { status: 'sending' });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const job = TestBed.inject(AppStore).snapshot.jobs.find((j) => j.id === id)!;
+    expect(job.status).toBe('queued');
+  });
+
   it('can reset to the demo data', () => {
     store.receive(po, [{ LineNum: 0, quantity: 3, batchNumber: 'L-GONE' }]);
     store.reset();
