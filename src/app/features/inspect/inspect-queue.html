@@ -1,0 +1,52 @@
+<header class="page-head">
+  <div>
+    <h1>Inspection</h1>
+    <p>Every new lot is locked in SAP Business One until someone here passes it. Scan a lot tag or pick from the queue.</p>
+  </div>
+  <mat-form-field appearance="outline" class="scan" subscriptSizing="dynamic">
+    <mat-label>Scan a lot tag</mat-label>
+    <mat-icon matPrefix>barcode_reader</mat-icon>
+    <input matInput class="mono" [ngModel]="scanValue()" (ngModelChange)="scanValue.set($event)" (keydown.enter)="scan()" autocomplete="off" />
+  </mat-form-field>
+</header>
+
+<section class="panel">
+  <h2>Waiting for inspection ({{ pending().length }})</h2>
+  @for (lot of pending(); track lot.id) {
+    <a class="row-link" [routerLink]="['/inspect', lot.id]">
+      <mat-icon aria-hidden="true">fact_check</mat-icon>
+      <span class="grow">
+        <span class="title">{{ lot.ItemCode | itemName }}</span><br />
+        <span class="sub"><span class="mono">{{ lot.BatchNumber }}</span> · {{ lot.quantity }} from {{ lot.CardCode }} · received {{ lot.receivedAt | date: 'MMM d, h:mm a' }}</span>
+      </span>
+      <span class="go">Inspect <mat-icon aria-hidden="true">chevron_right</mat-icon></span>
+    </a>
+  } @empty {
+    <p class="empty">The queue is clear. New receipts will show up here.</p>
+  }
+</section>
+
+<section class="panel hold">
+  <h2>On hold ({{ onHold().length }})</h2>
+  @for (lot of onHold(); track lot.id) {
+    <div class="held">
+      <a class="row-link" [routerLink]="['/lots', lot.id]">
+        <mat-icon aria-hidden="true">pan_tool</mat-icon>
+        <span class="grow">
+          <span class="title">{{ lot.ItemCode | itemName }}</span><br />
+          <span class="sub"><span class="mono">{{ lot.BatchNumber }}</span> · {{ lot.events.at(-1)?.text }}</span>
+        </span>
+      </a>
+      <div class="decide">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Decision note</mat-label>
+          <input matInput [(ngModel)]="notes[lot.id]" />
+        </mat-form-field>
+        <button mat-flat-button type="button" (click)="resolve(lot.id, true)"><mat-icon>check</mat-icon> Release</button>
+        <button mat-stroked-button type="button" class="reject" (click)="resolve(lot.id, false)"><mat-icon>block</mat-icon> Reject</button>
+      </div>
+    </div>
+  } @empty {
+    <p class="empty">Nothing on hold.</p>
+  }
+</section>

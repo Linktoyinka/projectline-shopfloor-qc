@@ -1,0 +1,80 @@
+@if (lot(); as lot) {
+  @let it = item()!;
+  <header class="page-head">
+    <div>
+      <a routerLink="/inspect" class="back"><mat-icon>arrow_back</mat-icon> Inspection queue</a>
+      <h1>{{ it.ItemName }}</h1>
+      <p>
+        Lot <span class="mono">{{ lot.BatchNumber }}</span> · {{ lot.quantity }} {{ it.uom }} from {{ lot.CardCode }} on PO {{ lot.poDocNum }} ·
+        received {{ lot.receivedAt | date: 'MMM d, h:mm a' }}
+      </p>
+    </div>
+    <app-status-pill [status]="lot.status" />
+  </header>
+
+  @if (lot.status !== 'pending') {
+    <section class="panel">
+      <p>This lot has already been inspected. <a [routerLink]="['/lots', lot.id]">See its history</a>.</p>
+    </section>
+  } @else {
+    <form class="panel" [formGroup]="form()" (submit)="$event.preventDefault()">
+      <h2>Checklist</h2>
+      <ol class="checks" formGroupName="checks">
+        @for (check of checks(); track check.id; let i = $index) {
+          <li class="check">
+            <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+            <div class="body">
+              <label class="label" [attr.for]="'c-' + check.id" [id]="'l-' + check.id">{{ check.label }}</label>
+              @if (check.kind === 'measure') {
+                <div class="measure">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <input matInput type="number" inputmode="decimal" step="any" [id]="'c-' + check.id" [formControlName]="check.id" />
+                    <span matTextSuffix>{{ check.unit }}</span>
+                  </mat-form-field>
+                  <span class="spec">Spec {{ check.nominal }} ± {{ check.tolerance }} {{ check.unit }}</span>
+                  @switch (measureState(check)) {
+                    @case ('ok') { <span class="state ok"><mat-icon>check_circle</mat-icon> In tolerance</span> }
+                    @case ('out') { <span class="state out"><mat-icon>cancel</mat-icon> Out of tolerance</span> }
+                  }
+                </div>
+              } @else {
+                <mat-button-toggle-group [formControlName]="check.id" [attr.aria-labelledby]="'l-' + check.id" hideSingleSelectionIndicator>
+                  <mat-button-toggle [value]="true"><mat-icon>check</mat-icon> Yes</mat-button-toggle>
+                  <mat-button-toggle [value]="false"><mat-icon>close</mat-icon> No</mat-button-toggle>
+                </mat-button-toggle-group>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+
+      <mat-form-field appearance="outline" class="note">
+        <mat-label>Note</mat-label>
+        <textarea matInput formControlName="note" rows="2" placeholder="What you saw, who you spoke to"></textarea>
+        <mat-hint>Needed to put a lot on hold</mat-hint>
+      </mat-form-field>
+
+      <div class="verdict" [attr.data-state]="verdict().suggested ?? 'open'" aria-live="polite">
+        @if (!verdict().complete && !verdict().failed.length) {
+          <mat-icon>pending</mat-icon> Answer every check to pass the lot.
+        } @else if (verdict().failed.length) {
+          <mat-icon>report</mat-icon> Failed: {{ verdict().failed.join(', ') }}
+        } @else {
+          <mat-icon>verified</mat-icon> Every check is good. The lot can be released.
+        }
+      </div>
+
+      <div class="actions">
+        <button mat-flat-button type="button" class="pass" [disabled]="!verdict().complete || verdict().failed.length > 0" (click)="save('pass')">
+          <mat-icon>verified</mat-icon> Pass and release
+        </button>
+        <button mat-stroked-button type="button" (click)="save('hold')"><mat-icon>pan_tool</mat-icon> Put on hold</button>
+        <button mat-stroked-button type="button" class="fail" [disabled]="!verdict().failed.length" (click)="save('fail')">
+          <mat-icon>block</mat-icon> Reject
+        </button>
+      </div>
+    </form>
+  }
+} @else {
+  <p class="empty">Lot not found. <a routerLink="/inspect">Back to the queue</a></p>
+}

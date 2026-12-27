@@ -31,7 +31,7 @@ export function seedState(now: Date): AppState {
   let docNum = 30087;
   SEED.forEach((s, i) => {
     // Spread receipts back from now so nothing is dated in the future.
-    const at = new Date(now.getTime() - s.daysAgo * 86_400_000 - (SEED.length - i) * 50 * 60_000);
+    const at = new Date(now.getTime() - s.daysAgo * 86_400_000 - (SEED.length - i) * 8 * 60_000);
     const item = itemByCode(s.item);
     const batch = makeLotNumber(at, s.item, 1);
     const inspected = new Date(at.getTime() + 45 * 60_000).toISOString();
