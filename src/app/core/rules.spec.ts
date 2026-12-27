@@ -2,7 +2,7 @@ import {
   b1BatchStatus, expiryFor, firstPassYield, judge, makeLotNumber, nextSequence, openQty, toGoodsReceiptPO,
   validateReceipt, withinTolerance,
 } from './rules';
-import { CHECKS, PURCHASE_ORDERS, itemByCode, poByEntry } from './sample-data';
+import { CHECKS, PURCHASE_ORDERS, checksFor, itemByCode, poByEntry } from './sample-data';
 import { Lot } from './models';
 
 const date = new Date(2026, 11, 27, 9, 30);
@@ -149,5 +149,16 @@ describe('first pass yield', () => {
 describe('sample data', () => {
   it('only references items that exist', () => {
     for (const p of PURCHASE_ORDERS) for (const l of p.DocumentLines) expect(() => itemByCode(l.ItemCode)).not.toThrow();
+  });
+});
+
+describe('checklists', () => {
+  it('uses the category checks for most items', () => {
+    expect(checksFor('RM-TUBE-2120')[0]).toMatchObject({ id: 'wall', nominal: 0.12 });
+  });
+
+  it('applies item-specific nominal values', () => {
+    expect(checksFor('RM-PLATE-375')[0]).toMatchObject({ id: 'wall', nominal: 0.375, tolerance: 0.015 });
+    expect(checksFor('HY-CYL-3008')[0].label).toBe('Stroke length');
   });
 });

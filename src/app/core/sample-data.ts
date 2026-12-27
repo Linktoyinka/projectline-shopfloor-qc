@@ -76,3 +76,17 @@ export function itemByCode(code: string): Item {
 export function poByEntry(docEntry: number): PurchaseOrder | undefined {
   return PURCHASE_ORDERS.find((p) => p.DocEntry === docEntry);
 }
+
+/** Item-specific nominal values that differ from the category defaults. */
+const OVERRIDES: Record<string, Record<string, Partial<CheckDefinition>>> = {
+  'RM-PLATE-375': { wall: { nominal: 0.375, tolerance: 0.015 } },
+  'HY-CYL-3008': { length: { label: 'Stroke length', nominal: 8, tolerance: 0.06 } },
+  'BR-UCF-207': { bore: { nominal: 35, tolerance: 0.012 } },
+};
+
+/** The inspection checklist for an item: its category's checks with any item-specific values. */
+export function checksFor(itemCode: string): CheckDefinition[] {
+  const item = itemByCode(itemCode);
+  const overrides = OVERRIDES[itemCode] ?? {};
+  return CHECKS[item.category].map((c) => ({ ...c, ...overrides[c.id] }));
+}
