@@ -1,0 +1,58 @@
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.tags {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* A 4 x 3 in label, drawn in black and white so it prints on a thermal printer. */
+.tag {
+  background: #fff;
+  color: #000;
+  border: 2px solid #000;
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-family: Roboto, Arial, sans-serif;
+  break-inside: avoid;
+}
+
+.tag-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  .item { font-weight: 500; }
+  .code { font-family: Consolas, monospace; }
+}
+
+.lot {
+  margin: 6px 0;
+  font: 700 22px/1.2 Consolas, 'Roboto Mono', monospace;
+  letter-spacing: 0.5px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 10px;
+  margin: 10px 0 0;
+  div { min-width: 0; }
+  dt { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; }
+  dd { margin: 0; font-size: 13px; font-weight: 500; }
+}
+
+.stamp {
+  margin-top: 10px;
+  padding: 4px 8px;
+  border: 2px solid #000;
+  font-weight: 700;
+  font-size: 12px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+@media print {
+  .tags { display: block; }
+  .tag { width: 4in; height: 3in; box-sizing: border-box; margin: 0 0 0.2in; page-break-after: always; }
+}

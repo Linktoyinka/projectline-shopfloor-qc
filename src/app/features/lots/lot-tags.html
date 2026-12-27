@@ -1,0 +1,39 @@
+<header class="page-head no-print">
+  <div>
+    <h1>Lot tags</h1>
+    <p>Stick one tag on each lot. The barcode is the lot number, so anyone can scan it to see where the lot came from and whether it is cleared to use.</p>
+  </div>
+  <div class="actions">
+    <button mat-flat-button type="button" (click)="print()" [disabled]="!lots().length"><mat-icon>print</mat-icon> Print {{ lots().length }} tag{{ lots().length === 1 ? '' : 's' }}</button>
+    <a mat-stroked-button routerLink="/inspect"><mat-icon>fact_check</mat-icon> Inspect now</a>
+  </div>
+</header>
+
+<div class="tags">
+  @for (lot of lots(); track lot.id) {
+    @let it = item(lot.ItemCode);
+    <article class="tag" [attr.aria-label]="'Tag for lot ' + lot.BatchNumber">
+      <div class="tag-top">
+        <span class="item">{{ it.ItemName }}</span>
+        <span class="code">{{ lot.ItemCode }}</span>
+      </div>
+      <div class="lot">{{ lot.BatchNumber }}</div>
+      <app-barcode [value]="lot.BatchNumber" />
+      <dl>
+        <div><dt>Qty</dt><dd>{{ lot.quantity }} {{ it.uom }}</dd></div>
+        <div><dt>PO</dt><dd>{{ lot.poDocNum }}</dd></div>
+        <div><dt>Vendor</dt><dd>{{ lot.CardCode }}</dd></div>
+        <div><dt>Received</dt><dd>{{ lot.receivedAt | date: 'yyyy-MM-dd' }}</dd></div>
+        <div><dt>Bin</dt><dd>{{ lot.WarehouseCode }}</dd></div>
+        @if (lot.expiryDate) {
+          <div><dt>Expires</dt><dd>{{ lot.expiryDate }}</dd></div>
+        }
+      </dl>
+      @if (lot.status === 'pending') {
+        <div class="stamp">QC HOLD: do not use until inspected</div>
+      }
+    </article>
+  } @empty {
+    <p class="empty">No lots chosen. Receive a delivery, or open a lot and reprint its tag.</p>
+  }
+</div>
