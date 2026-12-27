@@ -1,0 +1,68 @@
+<header class="page-head">
+  <div>
+    <h1>Today on the floor</h1>
+    <p>Receive deliveries against purchase orders, inspect each lot, and every result is saved to SAP Business One without typing it twice.</p>
+  </div>
+  <a mat-flat-button routerLink="/receive"><mat-icon>local_shipping</mat-icon> Receive a delivery</a>
+</header>
+
+<section class="stats" aria-label="Key numbers">
+  @for (s of stats(); track s.label) {
+    <a class="stat" [routerLink]="s.link" [queryParams]="s.query ?? null">
+      <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>
+      <span class="value">{{ s.value }}</span>
+      <span class="label">{{ s.label }}</span>
+    </a>
+  }
+</section>
+
+<div class="grid">
+  <section class="panel">
+    <h2>Next to inspect</h2>
+    @for (lot of pending(); track lot.id) {
+      <a class="row-link" [routerLink]="['/inspect', lot.id]">
+        <mat-icon aria-hidden="true">fact_check</mat-icon>
+        <span class="grow">
+          <span class="title">{{ lot.ItemCode | itemName }}</span><br />
+          <span class="sub"><span class="mono">{{ lot.BatchNumber }}</span> · {{ lot.quantity }} received {{ lot.receivedAt | date: 'shortTime' }}</span>
+        </span>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    } @empty {
+      <p class="empty">Nothing waiting. Every lot has been inspected.</p>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>Expected deliveries</h2>
+    @for (x of expected(); track x.po.DocEntry) {
+      <a class="row-link" routerLink="/receive" [queryParams]="{ po: x.po.DocEntry }">
+        <mat-icon aria-hidden="true">receipt_long</mat-icon>
+        <span class="grow">
+          <span class="title">{{ x.po.CardName }}</span><br />
+          <span class="sub">PO {{ x.po.DocNum }} · {{ x.open }} open line{{ x.open === 1 ? '' : 's' }} · due {{ x.po.DocDueDate | date: 'MMM d' }}</span>
+        </span>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    } @empty {
+      <p class="empty">Every purchase order has been received in full.</p>
+    }
+  </section>
+
+  <section class="panel wide">
+    <h2>Recent activity</h2>
+    <ol class="feed">
+      @for (e of activity(); track $index) {
+        <li>
+          <span class="when">{{ e.at | date: 'MMM d, h:mm a' }}</span>
+          <span class="what">
+            <a [routerLink]="['/lots', e.lot.id]" class="mono">{{ e.lot.BatchNumber }}</a>
+            {{ e.text }}
+            <span class="muted">({{ e.by }})</span>
+          </span>
+          <app-status-pill [status]="e.lot.status" />
+        </li>
+      }
+    </ol>
+  </section>
+</div>
