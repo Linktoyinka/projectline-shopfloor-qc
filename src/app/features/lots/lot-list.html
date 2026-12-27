@@ -1,0 +1,49 @@
+<header class="page-head">
+  <div>
+    <h1>Lots</h1>
+    <p>Trace any lot back to its purchase order and vendor, and see every inspection and SAP update it went through.</p>
+  </div>
+</header>
+
+<div class="filters">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+    <mat-label>Lot, item, vendor or PO</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [formControl]="search" autocomplete="off" />
+  </mat-form-field>
+  <mat-button-toggle-group [value]="status() ?? 'all'" (change)="setStatus($event.value)" aria-label="Filter by status" hideSingleSelectionIndicator>
+    @for (f of filters; track f.value) {
+      <mat-button-toggle [value]="f.value">{{ f.label }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+
+<section class="panel table-wrap">
+  <table>
+    <caption class="sr-only">Lots, newest first</caption>
+    <thead>
+      <tr>
+        <th scope="col">Lot</th>
+        <th scope="col">Item</th>
+        <th scope="col" class="num">Qty</th>
+        <th scope="col">PO / vendor</th>
+        <th scope="col">Received</th>
+        <th scope="col">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (lot of rows(); track lot.id) {
+        <tr>
+          <td><a class="mono" [routerLink]="['/lots', lot.id]">{{ lot.BatchNumber }}</a></td>
+          <td>{{ lot.ItemCode | itemName }}</td>
+          <td class="num">{{ lot.quantity }}</td>
+          <td>{{ lot.poDocNum }} · {{ lot.CardCode }}</td>
+          <td>{{ lot.receivedAt | date: 'MMM d, h:mm a' }}</td>
+          <td><app-status-pill [status]="lot.status" /></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="empty">No lots match.</td></tr>
+      }
+    </tbody>
+  </table>
+</section>
